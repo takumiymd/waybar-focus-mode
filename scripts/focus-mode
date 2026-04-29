@@ -1,0 +1,80 @@
+#Takumi Yamada
+#Focus-mode inspired by NEJEN System from RX105
+#!/usr/bin/env bash
+set -euo pipefail
+
+APP_NAME="focus-mode"
+STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/$APP_NAME"
+STATE_FILE="$STATE_DIR/state"
+
+FOCUS_LABEL="${FOCUS_LABEL:--NEJEN-}"
+WAYBAR_SIGNAL="${WAYBAR_SIGNAL:-8}"
+
+mkdir -p "$STATE_DIR"
+
+current_mode() {
+  if [[ -f "$STATE_FILE" ]]; then
+    cat "$STATE_FILE"
+  else
+    echo "normal"
+  fi
+}
+
+refresh_waybar() {
+  pkill -RTMIN+"$WAYBAR_SIGNAL" waybar 2>/dev/null || true
+}
+
+focus_on() {
+  echo "focus" > "$STATE_FILE"
+
+  makoctl mode -a do-not-disturb >/dev/null 2>&1 || true
+  makoctl dismiss -a >/dev/null 2>&1 || true
+
+  refresh_waybar
+}
+
+focus_off() {
+  echo "normal" > "$STATE_FILE"
+
+  makoctl mode -r do-not-disturb >/dev/null 2>&1 || true
+
+  refresh_waybar
+}
+
+status() {
+  if [[ "$(current_mode)" == "focus" ]]; then
+    printf '{"text":"%s","tooltip":"Focus mode: notifications hidden","class":"focus"}\n' "$FOCUS_LABEL"
+  else
+    printf '{"text":"","tooltip":"Normal mode","class":"normal"}\n'
+  fi
+}
+
+toggle() {
+  if [[ "$(current_mode)" == "focus" ]]; then
+    focus_off
+  else
+    focus_on
+  fi
+}
+
+case "${1:-toggle}" in
+  on)
+    focus_on
+    ;;
+  off)
+    focus_off
+    ;;
+  toggle)
+    toggle
+    ;;
+  status)
+    status
+    ;;
+  current)
+    current_mode
+    ;;
+  *)
+    echo "Usage: focus-mode [on|off|toggle|status|current]"
+    exit 1
+    ;;
+esac

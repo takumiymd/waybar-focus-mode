@@ -1,0 +1,8 @@
+"custom/focus-mode": {
+  "exec": "focus-mode status",
+  "return-type": "json",
+  "interval": 2,
+  "signal": 8,
+  "on-click": "focus-mode toggle",
+  "tooltip": true
+}
